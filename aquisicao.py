@@ -4,12 +4,19 @@ from urllib.request import Request, urlopen
 
 arq_cache = "corpos.json"
 
+
 def carregar_dados_api():
     if os.path.exists(arq_cache):
         with open(arq_cache, "r", encoding="utf-8") as arquivo:
-            return json.load(arquivo)
+            corpos = json.load(arquivo)
 
-    url = "https://api.le-systeme-solaire.net/rest/bodies/?data=name,rel,bodyType"
+        if all("meanRadius" in corpo for corpo in corpos):
+            return corpos
+
+    url = (
+        "https://api.le-systeme-solaire.net/rest/bodies/"
+        "?data=name,rel,bodyType,meanRadius"
+    )
 
     requisicao = Request(
         url,
