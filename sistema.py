@@ -2,7 +2,9 @@ import json
 from aquisicao import carregar_dados_api, carregar_dados_corpo
 from tabelahash import TabelaHash
 from trie import Trie
+from arvore_b import ArvoreB
 from huffman import huffman
+from mineracao import gerar_deposito, gerar_itens, mochila_01
 
 def mostrar_arvore(no, nivel=0):
     if no is None:
@@ -72,12 +74,17 @@ print("carregando dados")
 corpos = carregar_dados_api()
 
 trie = Trie()
-
 tabela_hash = TabelaHash(max(1, 2 * len(corpos) + 1))
+arvore_b = ArvoreB(grau_minimo=3)
 
 for corpo in corpos:
     trie.insert(corpo["name"], corpo)
     tabela_hash.inserir(corpo["name"], corpo)
+
+    raio = corpo.get("meanRadius")
+
+    if raio is not None:
+        arvore_b.inserir(raio, corpo)
 
 
 def listar_corpos():
@@ -98,21 +105,16 @@ def pesquisar_corpo():
 
 def detalhes_corpo():
     nome = input("Nome do corpo: ")
-    resultados = trie.comeca_com(nome)
+    corpo = tabela_hash.buscar(nome)
 
-    exatos = [
-        corpo for corpo in resultados
-        if corpo["name"].lower() == nome.lower()
-    ]
-
-    if not exatos:
+    if corpo is None:
         print("Corpo nao encontrado.")
         return
 
-    corpo = carregar_dados_corpo(exatos[0]["rel"])
+    detalhes = carregar_dados_corpo(corpo["rel"])
 
     print("{")
-    for atributo, valor in corpo.items():
+    for atributo, valor in detalhes.items():
         print("  " + atributo + ":", valor)
     print("}")
 
@@ -127,6 +129,33 @@ def filtrar_tipo():
             encontrados += 1
 
     print("total encontrados:", encontrados)
+
+
+def pesquisar_intervalo_raio():
+    try:
+        minimo = float(input("raio minimo (km): "))
+        maximo = float(input("raio maximo (km): "))
+    except ValueError:
+        print("informe valores numericos validos.")
+        return
+
+    encontrados = arvore_b.intervalo(minimo, maximo)
+
+    if not encontrados:
+        print("nenhum corpo encontrado nesse intervalo.")
+        return
+
+    print("\ncorpos encontrados:")
+
+    for corpo in encontrados:
+        print(
+            corpo["name"],
+            "- raio medio:",
+            corpo["meanRadius"],
+            "km"
+        )
+
+    print("total encontrados:", len(encontrados))
 
 
 def comprimir_corpo():
@@ -158,6 +187,54 @@ def mostrar_estatisticas():
     print("colisoes durante carregamento:", tabela_hash.colisoes)
     print("fator de carga: {:.4f}".format(tabela_hash.fator_carga()))
 
+    print("\n=== Arvore B ===")
+    print("corpos armazenados:", arvore_b.quantidade)
+    print("divisoes durante carregamento:", arvore_b.divisoes)
+    print("altura final:", arvore_b.altura())
+def planejar_coleta():
+    try:
+        capacidade = int(input("capacidade da nave (kg): "))
+    except ValueError:
+        print("informe uma capacidade valida.")
+        return
+
+    if capacidade < 0:
+        print("a capacidade nao pode ser negativa.")
+        return
+
+    itens = gerar_itens(corpos)
+    selecionados, valor_total = mochila_01(itens, capacidade)
+
+    if not selecionados:
+        print("nenhum minerio selecionado.")
+        return
+
+    peso_total = sum(item["peso"] for item in selecionados)
+
+    print("\n=== plano de coleta ===")
+
+    por_corpo = {}
+
+    for item in selecionados:
+        nome = item["corpo"]
+        minerio = item["minerio"]
+
+        if nome not in por_corpo:
+            por_corpo[nome] = {}
+
+        por_corpo[nome][minerio] = (
+            por_corpo[nome].get(minerio, 0) + 1
+        )
+
+    for nome, deposito in por_corpo.items():
+        print("\n" + nome)
+
+        for minerio, quantidade in deposito.items():
+            print("  {}: {}".format(minerio, quantidade))
+
+    print("\n peso total:", peso_total, "kg")
+    print(" capacidade:", capacidade, "kg")
+    print(" valor total:", valor_total)
 
 def main():
     while True:
@@ -166,8 +243,10 @@ def main():
         print("i. pesquisar por prefixo")
         print("d. ver detalhes de um corpo")
         print("f. filtrar por tipo")
+        print("r. pesquisar por intervalo de raio")
         print("h. comprimir dados com Huffman")
         print("e. estatisticas das estruturas")
+        print("m. planejar coleta de minerios")
         print("q. sair")
 
         i = input("> ").lower()
@@ -199,11 +278,17 @@ def main():
         elif i == "f":
             filtrar_tipo()
 
+        elif i == "r":
+            pesquisar_intervalo_raio()
+
         elif i == "h":
             comprimir_corpo()
 
         elif i == "e":
             mostrar_estatisticas()
+
+        elif i == "m":
+            planejar_coleta()
 
 
 if __name__ == "__main__":
