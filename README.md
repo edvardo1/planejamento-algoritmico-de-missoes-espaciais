@@ -1,7 +1,5 @@
 Integrantes do grupo: Eduardo Beloni Mailan  
 Linguagem escolhida: Python  
-Estrutura de dados escolhida: Trie  
-Estratégia gulosa: Huffman
 
 # Documentação da API (Fonte de dados)
 
