@@ -156,6 +156,9 @@ Também foram verificadas a consistência dos resultados, como os caminhos encon
 
 # Instruções de uso
 
+O programa depende da biblioteca externa NetworkX, pode ser instalada da seguinte forma:
+`pip install networkx`
+
 Antes de executar o sistema, precisa ser informada a chave da API na environment variable $SOLAIRETOKEN, após isso, executar:
 
 `python sistema.py`
